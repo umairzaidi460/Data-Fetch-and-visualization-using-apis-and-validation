@@ -1,0 +1,153 @@
+
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Monthly Revenue Tracker</title>
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+</head>
+
+<body class="bg-gray-100 p-6">
+
+    <div class="max-w-4xl mx-auto bg-white p-6 rounded-lg">
+
+        <h1 class="text-2xl font-bold text-center">
+            Monthly Revenue Tracker
+        </h1>
+
+        <p class="text-center text-gray-500 mb-6">
+            U.S. Treasury Customs Duty Revenue
+        </p>
+
+        <!-- Task 4: Loading Indicator -->
+
+        <p id="loading" class="text-center text-blue-600">
+            Loading data...
+        </p>
+
+        <!-- Task 4: Error Message -->
+
+        <p id="error" class="text-center text-red-600"></p>
+
+        <canvas id="revenueChart"></canvas>
+
+    </div>
+
+    <script>
+
+        const apiURL =
+        "https://api.fiscaldata.treasury.gov/services/api/fiscal_service/v1/accounting/mts/mts_table_4?filter=classification_desc:eq:Customs%20Duties&sort=-record_date&page[size]=12";
+
+
+        // Task 1 and Task 4
+
+        async function fetchAndVisualizeData() {
+
+            const loading = document.getElementById("loading");
+            const errorBox = document.getElementById("error");
+
+            loading.style.display = "block";
+            errorBox.innerText = "";
+
+            try {
+
+                const response = await fetch(apiURL);
+
+                if (!response.ok) {
+                    throw new Error("Failed to fetch data");
+                }
+
+                const data = await response.json();
+
+                const rawData = data.data;
+
+                if (rawData.length === 0) {
+                    throw new Error("No data received");
+                }
+
+                console.log("Raw Data:", rawData);
+
+                const processedData = processData(rawData);
+
+                console.log("Processed Data:", processedData);
+
+                renderChart(processedData);
+
+            } catch (error) {
+
+                errorBox.innerText =
+                    "ERROR: Failed to load data. Check console.";
+
+                console.log(error);
+
+            } finally {
+
+                loading.style.display = "none";
+
+            }
+        }
+
+
+        // Task 2: Data Processing
+
+        function processData(rawData) {
+
+            rawData = [...rawData].reverse();
+
+            const labels = rawData.map(item =>
+                item.record_date
+            );
+
+            const dataPoints = rawData.map(item =>
+                Number(item.current_month_net_rcpt_amt)
+            );
+
+            return {
+                labels: labels,
+                dataPoints: dataPoints
+            };
+        }
+
+
+        // Task 3: Chart Rendering
+
+        function renderChart(processedData) {
+
+            const canvas =
+                document.getElementById("revenueChart");
+
+            new Chart(canvas, {
+
+                type: "line",
+
+                data: {
+
+                    labels: processedData.labels,
+
+                    datasets: [{
+                        label: "Monthly Revenue (USD)",
+                        data: processedData.dataPoints,
+                        borderColor: "blue",
+                        backgroundColor: "rgba(0,0,255,0.1)",
+                        fill: true,
+                        tension: 0.3
+                    }]
+                },
+
+                options: {
+                    responsive: true
+                }
+            });
+        }
+
+        fetchAndVisualizeData();
+
+    </script>
+
+</body>
+</html>
